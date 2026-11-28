@@ -19,6 +19,8 @@ fi
 
 SUMMARY=$(cat "$OUT/summary.md" 2>/dev/null || echo "(no summary produced)")
 RUNLOG=$(cat "$OUT/run.log" 2>/dev/null || true)
+FACTS=$(head -c 20000 "$OUT/facts.json" 2>/dev/null || echo '{}')
+[ -z "$FACTS" ] && FACTS='{}'
 
 jq -n \
   --arg job_id "$JOB_ID" \
@@ -26,8 +28,9 @@ jq -n \
   --arg outcome "$OUTCOME" \
   --arg summary "$SUMMARY" \
   --arg runlog "$RUNLOG" \
+  --arg facts "$FACTS" \
   --arg run_url "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-  '{job_id:$job_id, token:$token, outcome:$outcome, summary:$summary, runlog:$runlog, run_url:$run_url}' \
+  '{job_id:$job_id, token:$token, outcome:$outcome, summary:$summary, runlog:$runlog, facts:$facts, run_url:$run_url}' \
   > "$OUT/callback.json"
 
 curl -sS -m 30 -X POST "$CALLBACK" \
