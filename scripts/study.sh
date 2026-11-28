@@ -79,6 +79,9 @@ else
   exit 2
 fi
 
+step "facts"
+python3 "$(dirname "$0")/facts.py" "$PROJ/evidence" "$OUT/facts.json" >>"$LOG" 2>&1 || echo '{}' > "$OUT/facts.json"
+
 step "report"
 timeout 120 "$CA" --deep --project "$PROJ" report --format md >"$OUT/summary.md" 2>>"$LOG" || \
   echo "(report generation failed; see run.log)" >"$OUT/summary.md"
