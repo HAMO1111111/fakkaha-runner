@@ -27,7 +27,7 @@ if [ "$KIND" = "site" ]; then
     *) echo "refused: site kind needs http/https target" >>"$LOG"; exit 2 ;;
   esac
   step "open $TARGET"
-  run_tool web-site-open --json "{\"url\":\"$TARGET\"}" || exit 3
+  run_tool web-site-open --json "{\"url\":\"$TARGET\"}" || { tail -50 "$LOG"; exit 3; }
   step "page summary"
   run_tool web-page-show --json '{"scripts":true}' || true
   step "js analysis"
