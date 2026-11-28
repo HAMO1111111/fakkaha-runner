@@ -27,9 +27,8 @@ jobs:
 
       - name: Read dispatch payload
         id: payload
-        env:
-          PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: |
+          PAYLOAD=$(jq -c .client_payload "$GITHUB_EVENT_PATH")
           echo "job_id=$(echo "$PAYLOAD" | jq -r .job_id)" >> "$GITHUB_OUTPUT"
           echo "target=$(echo "$PAYLOAD" | jq -r .target)" >> "$GITHUB_OUTPUT"
           echo "kind=$(echo "$PAYLOAD" | jq -r .kind)" >> "$GITHUB_OUTPUT"
@@ -57,6 +56,7 @@ jobs:
       - name: Report back to the bot
         if: always()
         env:
-          PAYLOAD: ${{ toJson(github.event.client_payload) }}
           STUDY_OK: ${{ steps.study.outcome }}
-        run: bash scripts/report.sh "$PAYLOAD" "$STUDY_OK" out
+        run: |
+          PAYLOAD=$(jq -c .client_payload "$GITHUB_EVENT_PATH")
+          bash scripts/report.sh "$PAYLOAD" "$STUDY_OK" out
