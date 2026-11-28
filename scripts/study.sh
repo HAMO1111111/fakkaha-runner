@@ -26,6 +26,8 @@ if [ "$KIND" = "site" ]; then
     http://*|https://*) ;;
     *) echo "refused: site kind needs http/https target" >>"$LOG"; exit 2 ;;
   esac
+  step "launch browser (no-sandbox)"
+  run_tool web-browser-connect --json '{"launch":true,"no_sandbox":true,"headless":true}' || { tail -50 "$LOG"; exit 3; }
   step "open $TARGET"
   run_tool web-site-open --json "{\"url\":\"$TARGET\"}" || { tail -50 "$LOG"; exit 3; }
   step "page summary"
