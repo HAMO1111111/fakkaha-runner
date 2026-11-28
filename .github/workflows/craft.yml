@@ -43,6 +43,9 @@ jobs:
           chmod +x ./ca
           ./ca --version
 
+      - name: Allow Chromium sandbox user namespaces (Ubuntu 24.04 AppArmor)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Run the study
         id: study
         env:
