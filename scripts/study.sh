@@ -42,7 +42,15 @@ if [ "$KIND" = "site" ]; then
     --remote-debugging-port=9222 --user-data-dir="$OUT/chrome" "$TARGET" >>"$LOG" 2>&1 &
   CPID=$!
   trap 'kill $CPID 2>/dev/null' EXIT
-  sleep 6
+  READY=0
+  for i in $(seq 1 15); do
+    curl -sf -m 2 "$EP/json/version" >/dev/null 2>&1 && { READY=1; break; }
+    sleep 2
+  done
+  if [ "$READY" != "1" ]; then
+    echo "browser did not open its debug endpoint in time" >>"$LOG"
+    tail -30 "$LOG"; exit 3
+  fi
   run_tool web-browser-connect --json "{\"cdp_endpoint\":\"$EP\"}" || { tail -50 "$LOG"; exit 3; }
   # Wait (bounded) until the target page shows up among the CDP targets.
   TID=""
