@@ -1,0 +1,55 @@
+name: craft-runner
+
+# Triggered only by repository_dispatch from the FAKKAHA AI bot.
+# Each run is one study job: download the pinned craft-anything CLI release,
+# run it against the requested target, POST the result back to the bot.
+# No secrets live in this repo: the per-job callback token arrives inside the
+# dispatch payload, is single-use, and expires with the job.
+
+on:
+  repository_dispatch:
+    types: [craft]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craft-runner
+  cancel-in-progress: false
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Read dispatch payload
+        id: payload
+        env:
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: |
+          echo "job_id=$(echo "$PAYLOAD" | jq -r .job_id)" >> "$GITHUB_OUTPUT"
+          echo "target=$(echo "$PAYLOAD" | jq -r .target)" >> "$GITHUB_OUTPUT"
+          echo "kind=$(echo "$PAYLOAD" | jq -r .kind)" >> "$GITHUB_OUTPUT"
+
+      - name: Download craft-anything CLI (pinned v0.6.1 + sha256)
+        run: |
+          curl -sL -o ca.tgz https://github.com/storytold/craft-anything/releases/download/v0.6.1/craft-anything-0.6.1-linux-x86_64.tar.gz
+          echo "83ec0730c9117f399122b315c63ed4c3a8d31ac55bddd74cb8b33cd2f76ef704  ca.tgz" | sha256sum -c -
+          tar xzf ca.tgz craft-anything-0.6.1-linux-x86_64/bin/craft-anything-cli
+          mv craft-anything-0.6.1-linux-x86_64/bin/craft-anything-cli ./ca
+          chmod +x ./ca
+          ./ca --version
+
+      - name: Run the study
+        id: study
+        env:
+          TARGET: ${{ steps.payload.outputs.target }}
+          KIND: ${{ steps.payload.outputs.kind }}
+        run: bash scripts/study.sh "$TARGET" "$KIND" out
+
+      - name: Report back to the bot
+        if: always()
+        env:
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
+          STUDY_OK: ${{ steps.study.outcome }}
+        run: bash scripts/report.sh "$PAYLOAD" "$STUDY_OK" out
